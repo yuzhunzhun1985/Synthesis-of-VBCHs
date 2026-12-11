@@ -11,7 +11,7 @@ The Excel file for clustering must contain a SMILES column. For supervised learn
 
 ## Workflow
 
-**clustering_kmeans.py**: Converts SMILES strings to 1024-bit ECFP fingerprints. Computes WCSS for K ranging from 1 to 49 and plots an elbow plot. Prompts the user to input the number of clusters, then exports clustering results in Excel format, including Cluster_labels and distances.
+**clustering_kmeans.py**: Converts SMILES strings to 1024-bit ECFP fingerprints. Computes WCSS for different K value and plots an elbow plot. Prompts the user to input the number of clusters, then exports clustering results in Excel format, including Cluster_labels and distances.
 
 **loo_cross_validation.py**: Leave-one-out cross-validation. Within each fold, SelectKBest with mutual information is applied on the training split to select 200 features. A Gradient Boosting model is trained, and Balanced Accuracy, MCC and Specificity are reported.
 
