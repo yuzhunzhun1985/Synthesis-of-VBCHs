@@ -17,7 +17,7 @@ from sklearn.metrics import (
 X_train = pd.read_excel(r'E:\Dataset_Train_Mordred.xlsx')
 y_train = pd.read_excel(r'E:\Dataset_Train_Mordred_label.xlsx')['Label']
 X_test  = pd.read_excel(r'E:\Dataset_Test_Mordred.xlsx')
-y_test  = pd.read_excel(r'E:\Datsset_Test_Mordred_label.xlsx')['Label']
+y_test  = pd.read_excel(r'E:\Datset_Test_Mordred_label.xlsx')['Label']
 
 # ----------Feature selection--------------
 mi_score_with_seed = partial(mutual_info_classif, random_state=42)
