@@ -1,0 +1,50 @@
+##Evaluate the performance toward test dataset
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.feature_selection import SelectKBest, mutual_info_classif
+from functools import partial
+from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
+from xgboost import XGBClassifier
+from sklearn.metrics import (
+    balanced_accuracy_score,
+    matthews_corrcoef,
+    recall_score,
+    roc_auc_score
+)
+
+# -------------Data reading----------
+X_train = pd.read_excel(r'E:\Dataset_Train_Mordred.xlsx')
+y_train = pd.read_excel(r'E:\Dataset_Train_Mordred_label.xlsx')['Label']
+X_test  = pd.read_excel(r'E:\Dataset_Test_Mordred.xlsx')
+y_test  = pd.read_excel(r'E:\Datsset_Test_Mordred_label.xlsx')['Label']
+
+# ----------Feature selection--------------
+mi_score_with_seed = partial(mutual_info_classif, random_state=42)
+selector = SelectKBest(mi_score_with_seed, k=200).fit(X_train, y_train)
+
+X_train_selected = selector.transform(X_train)
+X_test_selected  = selector.transform(X_test)
+
+# ---------- Definition of classification model------------
+gbt_model = GradientBoostingClassifier(
+    n_estimators=100, learning_rate=0.1, max_depth=3,
+    min_samples_split=5, min_samples_leaf=2, subsample=0.8,
+    random_state=42
+)
+
+# ----------Model training ----------
+gbt_model.fit(X_train_selected, y_train)
+
+# ---------- Prediction ----------
+y_pred  = gbt_model.predict(X_test_selected)              
+
+# ---------- Metrics calculation----------
+bal_acc          = balanced_accuracy_score(y_test, y_pred)
+mcc              = matthews_corrcoef(y_test, y_pred)
+specificity  = recall_score(y_test, y_pred, pos_label=0)  
+
+print(f" Balanced Accuracy : {bal_acc:.4f}")
+print(f" MCC          : {mcc:.4f}")
+print(f" Specificity   : {specificity:.4f}")
+
