@@ -1,0 +1,64 @@
+##Clustering via K-Means
+import os
+os.environ["OMP_NUM_THREADS"] = '1'
+import pandas as pd
+import numpy as np
+from rdkit import Chem
+from rdkit.Chem import AllChem
+import matplotlib.pyplot as plt
+from sklearn.cluster import KMeans
+import time
+
+# Define a Function that convert smiles to ECFP
+def smiles_to_fingerprint(smiles):
+    if smiles is not None:
+        mol = Chem.MolFromSmiles(smiles)
+        fp = AllChem.GetMorganFingerprintAsBitVect(mol, radius=2, nBits=1024)
+        return np.array(fp)
+    else:
+        return np.zeros(n_bits)
+
+# Batch conversion from SMILES to ECFP
+def get_fingerprint_features(df, sub):
+    features = np.array([smiles_to_fingerprint(smiles) for smiles in df[sub]])
+    return features
+
+# Compute WCSS for different values of K
+df=pd.read_excel(r'E:\N,N Ligands)
+X = get_fingerprint_features (df, 'SMILES')
+wcss = []
+K = range(1, 50)
+for k in K:
+    kmeans = KMeans(n_clusters=k, init='k-means++', random_state=0)
+    kmeans.fit(X)
+    wcss.append(kmeans.inertia_)
+
+# Elbow plot
+plt.figure(figsize=(16, 10))
+plt.plot(K, wcss, marker='.', markersize=8)
+plt.xlabel('Cluster number')
+plt.ylabel('Within-cluster sum of squares')
+plt.title('Elbow method')
+plt.xticks(K)
+plt.savefig("N,N ligands.jpg", dpi=300, bbox_inches="tight")
+plt.show()
+
+cluster_num=int(input('please input the cluster number:'))
+kmeans = KMeans(n_clusters=cluster_num,random_state=0).fit(X) # changed the value according to the result of Elbow method
+df['Cluster_labels']=kmeans.labels_.tolist()
+distances = kmeans.transform(X)
+
+##Create a DataFrame containing distances from each point to cluster centroids.
+df1=pd.DataFrame(distances)
+df1['Cluster_labels']=kmeans.labels_.tolist()
+
+###Create a DataFrame containing clustering results and corresponding distance to cluster centroids
+list_distances=[]
+for index, row in df1.iterrows():
+    column_index=row['Cluster_labels']
+    list_distances.append(row[column_index])
+df1['distances']=list_distances
+display(df1)
+df['distances']=list_distances
+df.to_excel(r'E:\N,N Ligands_clustering results.xlsx')
+
