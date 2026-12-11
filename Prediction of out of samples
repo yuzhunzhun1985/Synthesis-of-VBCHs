@@ -1,0 +1,48 @@
+## Prediction of out of samples
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.feature_selection import SelectKBest, mutual_info_classif
+from functools import partial
+from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
+from xgboost import XGBClassifier
+from sklearn.metrics import (
+    balanced_accuracy_score,
+    matthews_corrcoef,
+    recall_score,
+    roc_auc_score
+)
+
+# -------------------Data reading----------------
+X_train = pd.read_excel(r'E:\合作项目\郑佳\Paper\建模相关\建模复现\数据集_Train_Mordred_20260926.xlsx')
+y_train = pd.read_excel(r'E:\合作项目\郑佳\Paper\建模相关\建模复现\数据集_Train_Mordred_label.xlsx')['Label']
+X_test  = pd.read_excel(r'E:\合作项目\郑佳\Paper\建模相关\建模复现\数据集_Out of samples_Mordred_20261016.xlsx')
+
+# --------------Featrue selection----------------
+mi_score_with_seed = partial(mutual_info_classif, random_state=42)
+selector = SelectKBest(mi_score_with_seed, k=200).fit(X_train, y_train)
+
+X_train_selected = selector.transform(X_train)
+X_test_selected  = selector.transform(X_test)
+
+# ---------------- Definition of classification model ----------
+gbt_model = GradientBoostingClassifier(
+    n_estimators=100, learning_rate=0.1, max_depth=3,
+    min_samples_split=5, min_samples_leaf=2, subsample=0.8,
+    random_state=42
+)
+
+# -------------------- Model training ----------------
+gbt_model.fit(X_train_selected, y_train)
+
+# -------------------- Prediction -------------------
+y_proba = gbt_model.predict_proba(X_test_selected)[:, 1]   
+y_pred  = gbt_model.predict(X_test_selected)              
+
+# ---------------Results summary ----------
+result_df = pd.DataFrame({
+    'Predicted_Label':         y_pred,
+    'Predicted_Prob_Positive': y_proba
+}, index=X_test.index)
+
+display(result_df)
