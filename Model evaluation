@@ -1,0 +1,71 @@
+## Model evaluation via LOO cross validation
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import LeaveOneOut
+from sklearn.feature_selection import SelectKBest, mutual_info_classif
+from functools import partial
+from sklearn.ensemble import GradientBoostingClassifier
+from sklearn.metrics import (
+    accuracy_score, 
+    balanced_accuracy_score, 
+    matthews_corrcoef,
+    recall_score,
+    roc_auc_score
+)
+from sklearn.preprocessing import LabelEncoder
+
+
+# ---------- Data Reading ----------
+X = pd.read_excel(r'E:\Dataset_Train_Mordred.xlsx')
+y = pd.read_excel(r'E:\Dataset_Train_Mordred_label.xlsx')['Label']
+
+
+# ---------- Result container ----------
+results =  {'pred': [], 'true': [], 'prob': []}
+
+
+loo = LeaveOneOut()
+
+# ---------- Definition of classification model----------
+gbt_model = GradientBoostingClassifier(
+    n_estimators=100, learning_rate=0.1, max_depth=3,
+    min_samples_split=5, min_samples_leaf=2, subsample=0.8,
+    random_state=42
+)
+
+
+# ---------- LOO loop ----------
+for train_idx, test_idx in loo.split(X):
+    X_train = X.iloc[train_idx]
+    X_test = X.iloc[test_idx]
+    y_train = y.iloc[train_idx]
+    y_test = y.iloc[test_idx]
+
+    # Feature selection
+    mi_score_with_seed = partial(mutual_info_classif, random_state=42)
+    selector = SelectKBest(mi_score_with_seed, k=200).fit(X_train, y_train)
+
+    X_train_selected = selector.transform(X_train)
+    X_test_selected = selector.transform(X_test)
+
+
+    # ----- Training and prediction -----
+    gbt_model.fit(X_train_selected, y_train)
+    results['pred'].append(gbt_model.predict(X_test_selected)[0])
+    results['true'].append(y_test.iloc[0])
+    results['prob'].append(gbt_model.predict_proba(X_test_selected)[0, 1])
+
+
+# ---------- Metrics calculation ----------
+preds = np.array(results['pred'])
+trues = np.array(results['true'])
+probs = np.array(results['prob'])
+
+bal_acc = balanced_accuracy_score(trues, preds)
+mcc = matthews_corrcoef(trues, preds)
+specificity= recall_score(trues, preds, pos_label=0)
+
+print(f"  Balanced Accuracy : {bal_acc:.4f}")
+print(f"  MCC         : {mcc:.4f}")
+print(f"  Specificity   : {specificity:.4f}")
+
