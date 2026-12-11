@@ -14,9 +14,9 @@ from sklearn.metrics import (
 )
 
 # -------------------Data reading----------------
-X_train = pd.read_excel(r'E:\合作项目\郑佳\Paper\建模相关\建模复现\数据集_Train_Mordred_20260926.xlsx')
-y_train = pd.read_excel(r'E:\合作项目\郑佳\Paper\建模相关\建模复现\数据集_Train_Mordred_label.xlsx')['Label']
-X_test  = pd.read_excel(r'E:\合作项目\郑佳\Paper\建模相关\建模复现\数据集_Out of samples_Mordred_20261016.xlsx')
+X_train = pd.read_excel(r'E:\Dataset_Train_Mordred.xlsx')
+y_train = pd.read_excel(r'E:\Dataset_Train_Mordred_label.xlsx')['Label']
+X_test  = pd.read_excel(r'E:\Dataset_Out of samples_Mordred.xlsx')
 
 # --------------Featrue selection----------------
 mi_score_with_seed = partial(mutual_info_classif, random_state=42)
